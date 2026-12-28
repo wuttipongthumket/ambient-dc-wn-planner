@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ambient DC WN </title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #eef3fb;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.82);
+      --line: rgba(15, 23, 42, 0.08);
+      --ink: #0f172a;
+      --muted: #64748b;
+      --ios-blue: #007aff;
+      --ios-teal: #0d9488;
+      --ios-amber: #d97706;
+      --ios-rose: #e11d48;
+      --sum-bg: rgba(16, 185, 129, 0.14);
+      --sum-ink: #065f46;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(640px 420px at 12% 8%, rgba(0, 122, 255, 0.18), transparent 65%),
+        radial-gradient(620px 440px at 88% 12%, rgba(168, 85, 247, 0.15), transparent 65%),
+        radial-gradient(580px 420px at 55% 95%, rgba(20, 184, 166, 0.16), transparent 65%),
+        linear-gradient(180deg, #f6f9ff, var(--bg-base));
+      background-attachment: fixed;
+    }
+    header {
+      position: sticky; top: 12px; z-index: 20;
+      max-width: 1660px; margin: 12px auto 0;
+      padding: 13px 22px; border-radius: 26px;
+      background: var(--glass);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, #38bdf8, #007aff);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 122, 255, 0.25), inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .logo svg { width: 20px; height: 20px; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06), inset 0 1px 0 #fff;
+      font-size: 12.5px; font-weight: 700; color: var(--ink);
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+
+    main { max-width: 1660px; margin: 16px auto; padding: 0 18px 48px; }
+    .liquid-card {
+      background: var(--glass);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      border-radius: 26px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .ctrl {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .2px;
+    }
+    .ctrl select, .ctrl input {
+      height: 40px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: var(--glass-strong); color: var(--ink);
+      font-size: 13px; outline: none; transition: .18s;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .ctrl select:focus, .ctrl input:focus {
+      border-color: var(--ios-blue);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.16);
+    }
+    .ctrl input.qty { width: 78px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .lbl-dot { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .d-6w { background: #f59e0b; } .d-4wj { background: #007aff; } .d-4w { background: #10b981; }
+
+    .btn {
+      height: 40px; padding: 0 16px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: var(--glass-strong); color: var(--ink);
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 #fff;
+      transition: .18s;
+    }
+    .btn:hover { background: #fff; transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(135deg, #007aff, #38bdf8);
+      color: #fff; border-color: rgba(255,255,255,0.65);
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .btn.export {
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #fff; border-color: rgba(255,255,255,0.65);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .btn svg { width: 15px; height: 15px; }
+
+    .sub-bar {
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      border-radius: 22px; padding: 14px 18px;
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+    }
+    .kpi .k-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+    .kpi .k-val { margin-top: 4px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .kpi .k-sub { margin-top: 2px; font-size: 11.5px; color: var(--ios-blue); font-weight: 600; }
+
+    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .sec-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .stats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(15, 23, 42, 0.08); color: var(--ink);
+    }
+    .c-6w { background: rgba(245, 158, 11, 0.16); color: #92400e; border-color: rgba(245, 158, 11, 0.28); }
+    .c-4wj { background: rgba(0, 122, 255, 0.14); color: #1d4ed8; border-color: rgba(0, 122, 255, 0.26); }
+    .c-4w { background: rgba(16, 185, 129, 0.16); color: #065f46; border-color: rgba(16, 185, 129, 0.28); }
+    .c-ov { background: rgba(225, 29, 72, 0.14); color: #9f1239; border-color: rgba(225, 29, 72, 0.26); }
+
+    .tbl-wrap {
+      overflow: auto; max-height: 540px;
+      border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 20px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 11px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th {
+      position: sticky; top: 0; z-index: 2;
+      background: rgba(248, 250, 252, 0.92); backdrop-filter: blur(14px);
+      color: #334155; font-size: 11px; letter-spacing: .3px; font-weight: 800;
+    }
+    tbody tr:hover td { background: rgba(0, 122, 255, 0.05); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.wrap { white-space: normal; min-width: 220px; }
+    tr.route-sum td {
+      background: var(--sum-bg); color: var(--sum-ink);
+      font-weight: 800; border-top: 1px solid rgba(16, 185, 129, 0.35); border-bottom: 2px solid rgba(16, 185, 129, 0.55);
+    }
+    tr.grand-sum td {
+      background: rgba(0, 122, 255, 0.12); color: var(--ink);
+      font-weight: 800; border-top: 2px solid var(--ios-blue);
+    }
+    .empty { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(20px);
+      color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15);
+      padding: 11px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Ambient DC WN — Route Planner</h1>
+      </div>
+    </div>
+    <div class="pill"><span class="live-dot"></span><span id="masterStatus">จำนวนสาขาที่มีในระบบ 873 สาขา</span></div>
+  </header>
+
+  <main>
+    <section class="liquid-card">
+      <div class="controls">
+        <label class="ctrl">
+          <span>DC</span>
+          <select id="dcSelect">
+            <option value="14.213558055145823,100.66839578117433" selected>Ambient WN</option>
+          </select>
+        </label>
+
+        <label class="ctrl"><span class="lbl-dot"><i class="dot d-6w"></i>6W</span><input class="qty" type="number" id="q6W" min="0" value="0" /></label>
+        <label class="ctrl"><span class="lbl-dot"><i class="dot d-4wj"></i>4WJ</span><input class="qty" type="number" id="q4WJ" min="0" value="0" /></label>
+        <label class="ctrl"><span class="lbl-dot"><i class="dot d-4w"></i>4W</span><input class="qty" type="number" id="q4W" min="0" value="0" /></label>
+
+        <button class="btn" onclick="document.getElementById('soInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 20h16"/></svg>
+          นำเข้า Sale Order
+        </button>
+        <input type="file" id="soInput" accept=".xlsx,.xls,.csv" hidden onchange="onImportSO(this.files[0])" />
+
+        <button class="btn primary" onclick="runPlan()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>
+          จัดสายรถ
+        </button>
+
+        <button class="btn export" onclick="exportPlanExcel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 20h16"/></svg>
+          Export Excel
+        </button>
+      </div>
+
+      <div class="sub-bar">
+        <div class="controls">
+          <button class="btn" onclick="document.getElementById('masterInput').click()">Import Master</button>
+          <input type="file" id="masterInput" accept=".xlsx,.xls,.csv,.json" hidden onchange="onImportMaster(this.files[0])" />
+          <button class="btn" onclick="exportMaster()">Export Master</button>
+        </div>
+        <span class="meta" id="soName">SO: - (0 = ไม่มีรถประเภทนั้นจริง)</span>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpiStrip">
+      <div class="kpi"><div class="k-lbl">Routes Planned</div><div class="k-val" id="kRoutes">0</div><div class="k-sub" id="kFleet">6W 0 · 4WJ 0 · 4W 0</div></div>
+      <div class="kpi"><div class="k-lbl">Total Weight</div><div class="k-val" id="kKg">0</div><div class="k-sub">KG</div></div>
+      <div class="kpi"><div class="k-lbl">Total CBM</div><div class="k-val" id="kCbm">0.000</div><div class="k-sub">m³</div></div>
+      <div class="kpi"><div class="k-lbl">Overflow</div><div class="k-val" id="kOv">0</div><div class="k-sub">รายการที่จัดไม่ได้</div></div>
+    </section>
+
+    <section class="liquid-card">
+      <div class="sec-head">
+        <h2 class="sec-title">แผนการจัดรถ</h2>
+        <div id="planSummary"></div>
+      </div>
+      <div class="tbl-wrap" id="planBox"><div class="empty">ยังไม่มีข้อมูล</div></div>
+    </section>
+
+    <section class="liquid-card">
+      <div class="sec-head">
+        <h2 class="sec-title">รายการที่จัดรถไม่ได้</h2>
+        <div id="ovSummary"></div>
+      </div>
+      <div class="tbl-wrap" id="ovBox"><div class="empty">ไม่มี</div></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const MASTER_KEY = "AMBIENT_DC_STORE_MASTER_V2";
+const BASE_SPECS = {
+  "4W":  { baseMinKg: 1000, maxKg: 2200, maxCbm: 5 },
+  "4WJ": { baseMinKg: 2000, maxKg: 3500, maxCbm: 10 },
+  "6W":  { baseMinKg: 3500, maxKg: 6000, maxCbm: 30 }
+};
+const ROAD_FACTOR = 1.3;
+const MAX_ANGLE_DIFF = 30;
+const MAX_LEG_KM = 45;
+const MAX_TIER_GAP = 35;
+
+let MASTER = {}, SO_ROWS = [], LAST_PLAN = [], LAST_OV = [];
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function num(v) { const n = Number(String(v ?? "").replace(/,/g, "").trim()); return Number.isFinite(n) ? n : 0; }
+function normKey(k) { return String(k || "").toLowerCase().replace(/[\s_\-\(\)]+/g, ""); }
+function pick(row, keys) {
+  const entries = Object.entries(row || {});
+  for (const k of keys) {
+    const t = normKey(k);
+    const hit = entries.find(([rk, rv]) => normKey(rk) === t && String(rv ?? "").trim() !== "");
+    if (hit) return hit[1];
+  }
+  return "";
+}
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371, r = d => (d * Math.PI) / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function bearing(lat1, lon1, lat2, lon2) {
+  const r = d => (d * Math.PI) / 180;
+  const y = Math.sin(r(lon2 - lon1)) * Math.cos(r(lat2));
+  const x = Math.cos(r(lat1)) * Math.sin(r(lat2)) - Math.sin(r(lat1)) * Math.cos(r(lat2)) * Math.cos(r(lon2 - lon1));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function angleDiff(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+function getDC() { const [lat, lon] = document.getElementById("dcSelect").value.split(",").map(Number); return { lat, lon }; }
+
+function parseAllowedTrucks(raw) {
+  const txt = String(raw || "").toUpperCase();
+  if (!txt || txt.includes("ALL")) return ["4W", "4WJ", "6W"];
+  const list = [];
+  if (txt.includes("4WJ")) list.push("4WJ");
+  if (/\b4W\b/.test(txt) || txt.includes("4W,") || txt.endsWith("4W")) list.push("4W");
+  if (/\b6W\b/.test(txt) || txt.includes("6W,") || txt.endsWith("6W")) list.push("6W");
+  return list.length ? [...new Set(list)] : ["4W", "4WJ", "6W"];
+}
+
+function updateMasterStatus() {
+  const count = Object.keys(MASTER).length;
+  document.getElementById("masterStatus").textContent = count
+    ? `จำนวนสาขาที่มีในระบบ ${count.toLocaleString()} สาขา`
+    : "จำนวนสาขาที่มีในระบบ 873 สาขา";
+}
+function initMaster() {
+  try { const raw = localStorage.getItem(MASTER_KEY); if (raw) MASTER = JSON.parse(raw); } catch { MASTER = {}; }
+  updateMasterStatus();
+}
+async function readRows(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+}
+async function onImportMaster(file) {
+  if (!file) return;
+  const dc = getDC(), next = {};
+  if (file.name.toLowerCase().endsWith(".json")) Object.assign(next, JSON.parse(await file.text()));
+  else {
+    const rows = await readRows(file);
+    rows.forEach(r => {
+      const code = String(pick(r, ["Store code", "Store_Code", "Ship-to party", "code"])).trim();
+      if (!code || /^grand total$/i.test(code)) return;
+      const lat = num(pick(r, ["Latitude", "lat"])), lon = num(pick(r, ["Longitude", "lon"]));
+      const distRaw = num(pick(r, ["Distance from DHL (Km)", "Dist_KM", "dist"]));
+      const allowedRaw = String(pick(r, ["Allowed Trucks", "Truck Lock", "Plan Truck to Store", "allowed"])).trim();
+      next[code] = {
+        code, name: String(pick(r, ["Store Name", "สาขา Store name", "name"])).trim() || code,
+        province: String(pick(r, ["จังหวัด", "Province", "province"])).trim(),
+        area: String(pick(r, ["area", "Area (new)", "Area"])).trim() || "UNASSIGNED",
+        allowed: parseAllowedTrucks(allowedRaw), allowedText: allowedRaw || "ALL",
+        lat, lon, dist: distRaw > 0 ? distRaw : Number((haversine(dc.lat, dc.lon, lat, lon) * ROAD_FACTOR).toFixed(1))
+      };
+    });
+  }
+  MASTER = next;
+  localStorage.setItem(MASTER_KEY, JSON.stringify(MASTER));
+  updateMasterStatus();
+  toast(`อัปเดต Master ${Object.keys(MASTER).length} สาขาแล้ว`);
+}
+function exportMaster() {
+  const list = Object.values(MASTER);
+  if (!list.length) return toast("ยังไม่มี Master");
+  const rows = list.map(m => ({
+    "Store code": m.code, "Store Name": m.name, "จังหวัด": m.province || "",
+    "Latitude": m.lat, "Longitude": m.lon, "Distance from DHL (Km)": m.dist,
+    "area": m.area, "Allowed Trucks": m.allowedText || "ALL"
+  }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Store_Master");
+  XLSX.writeFile(wb, "Store_Master_Template.xlsx");
+  toast("Export Master แล้ว");
+}
+async function onImportSO(file) {
+  if (!file) return;
+  SO_ROWS = await readRows(file);
+  document.getElementById("soName").textContent = `SO: ${file.name} (${SO_ROWS.length})`;
+  toast("นำเข้า Sale Order แล้ว");
+}
+
+function getEffectiveSpecs() {
+  const out = {};
+  Object.keys(BASE_SPECS).forEach(t => {
+    const s = BASE_SPECS[t];
+    out[t] = { minKg: s.baseMinKg, maxKg: s.maxKg, maxCbm: s.maxCbm };
+  });
+  return out;
+}
+function intersectAllowed(items) {
+  let set = new Set(["4W", "4WJ", "6W"]);
+  items.forEach(it => { const a = new Set(it.allowed || ["4W", "4WJ", "6W"]); set = new Set([...set].filter(x => a.has(x))); });
+  return [...set];
+}
+function buildRouteLines(items, dc) {
+  const ordered = [...items].sort((a, b) => (a.dist - b.dist) || a.code.localeCompare(b.code) || a.rtf.localeCompare(b.rtf));
+  const storeSeqMap = new Map();
+  let nextStoreSeq = 0, totalKm = 0, pLat = dc.lat, pLon = dc.lon, lastCode = "";
+  const lines = ordered.map((it, idx) => {
+    if (!storeSeqMap.has(it.code)) { nextStoreSeq += 1; storeSeqMap.set(it.code, nextStoreSeq); }
+    if (it.code !== lastCode && it.lat && it.lon) { totalKm += haversine(pLat, pLon, it.lat, it.lon) * ROAD_FACTOR; pLat = it.lat; pLon = it.lon; lastCode = it.code; }
+    return { seq: idx + 1, storeSeq: storeSeqMap.get(it.code), code: it.code, name: it.name, rtf: it.rtf, amt: it.amt, kg: Number(it.kg.toFixed(2)), cbm: Number(it.cbm.toFixed(3)), dist: it.dist || 0, lat: it.lat || 0, lon: it.lon || 0 };
+  });
+  const maxDist = Math.max(...lines.map(x => x.dist || 0), 0);
+  return { lines, storeCount: nextStoreSeq, totalKm: Number(Math.max(totalKm, maxDist).toFixed(1)) };
+}
+
+function tryMergeOverflowIntoFleet(plan, overflow, used, quotas, specs, dc, maxPairKm = 25) {
+  const upgradeOrder = ["4WJ", "6W"];
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < overflow.length; i++) {
+      const a = overflow[i];
+      if (!a._rawItems?.length) continue;
+      for (let j = i + 1; j < overflow.length; j++) {
+        const b = overflow[j];
+        if (!b._rawItems?.length || a.area !== b.area) continue;
+        const legA = a.lines[a.lines.length - 1], legB = b.lines[0];
+        const distBetween = (legA?.lat && legB?.lat)
+          ? haversine(legA.lat, legA.lon, legB.lat, legB.lon) * ROAD_FACTOR
+          : Math.abs((a.totalKm || 0) - (b.totalKm || 0));
+        if (distBetween > maxPairKm) continue;
+
+        const combinedItems = [...a._rawItems, ...b._rawItems];
+        const allowed = intersectAllowed(combinedItems);
+        const kg = a.kg + b.kg, cbm = a.cbm + b.cbm, amt = a.amt + b.amt;
+        const targetType = upgradeOrder.find(t => allowed.includes(t) && quotas[t] > 0 && used[t] < quotas[t] && kg <= specs[t].maxKg && cbm <= specs[t].maxCbm);
+        if (!targetType) continue;
+
+        const built = buildRouteLines(combinedItems, dc);
+        used[targetType]++;
+        plan.push({ type: targetType, area: a.area, amt, kg: Number(kg.toFixed(2)), cbm: Number(cbm.toFixed(3)), storeCount: built.storeCount, totalKm: built.totalKm, reason: "", lines: built.lines, _rawItems: combinedItems });
+        overflow.splice(j, 1); overflow.splice(i, 1);
+        merged = true;
+        break;
+      }
+      if (merged) break;
+    }
+  }
+}
+
+function runPlan() {
+  if (!SO_ROWS.length) return toast("กรุณานำเข้า Sale Order ก่อน");
+  if (!Object.keys(MASTER).length) return toast("กรุณา Import Master ก่อน");
+  const dc = getDC(), specs = getEffectiveSpecs();
+  const quotas = {
+    "6W":  Math.max(0, Math.floor(num(document.getElementById("q6W").value))),
+    "4WJ": Math.max(0, Math.floor(num(document.getElementById("q4WJ").value))),
+    "4W":  Math.max(0, Math.floor(num(document.getElementById("q4W").value)))
+  };
+  const availableTypes = ["4W", "4WJ", "6W"].filter(t => quotas[t] > 0);
+  if (!availableTypes.length) {
+    toast("จำนวนรถเป็น 0 ทั้งหมด — ไม่มีรถพร้อมใช้ ระบบส่งไปที่จัดรถไม่ได้ทั้งหมด");
+  }
+
+  const rtfMap = new Map(), missing = [];
+  SO_ROWS.forEach((r, idx) => {
+    const code = String(pick(r, ["Ship-to party", "Store code", "Store_Code", "code"])).trim();
+    if (!code || /^grand total$/i.test(code)) return;
+    const rtf = String(pick(r, ["PO Number", "PO_No", "RTF", "rtf"])).trim() || `RTF_${idx + 1}`;
+    const amt = num(pick(r, ["Amount", "Qty", "Quantity", "TOTE"]));
+    const kg = num(pick(r, ["Sum of Gross Weight", "Gross Weight", "Gross_Weight_KG", "Vol.", "Weight", "KG"]));
+    const cbm = num(pick(r, ["Sum of CBM", "CBM", "Volume"]));
+    const m = MASTER[code];
+    if (!m) { missing.push({ key: `${code}__${rtf}__${idx}`, code, name: code, area: "-", allowed: [], dist: 0, lat: 0, lon: 0, rtf, amt, kg, cbm, reason: "ไม่พบใน Master" }); return; }
+    const dist = m.dist || Number((haversine(dc.lat, dc.lon, m.lat, m.lon) * ROAD_FACTOR).toFixed(1));
+    const key = `${code}__${rtf}`;
+    if (!rtfMap.has(key)) rtfMap.set(key, { key, code, name: m.name, area: m.area, allowed: m.allowed, allowedText: m.allowedText, lat: m.lat, lon: m.lon, dist, bearing: bearing(dc.lat, dc.lon, m.lat, m.lon), rtf, amt: 0, kg: 0, cbm: 0 });
+    const u = rtfMap.get(key); u.amt += amt; u.kg += kg; u.cbm += cbm;
+  });
+
+  const storeMap = new Map();
+  rtfMap.forEach(u => {
+    if (!storeMap.has(u.code)) storeMap.set(u.code, { code: u.code, name: u.name, area: u.area, allowed: u.allowed, allowedText: u.allowedText, lat: u.lat, lon: u.lon, dist: u.dist, bearing: u.bearing, items: [], amt: 0, kg: 0, cbm: 0 });
+    const g = storeMap.get(u.code); g.items.push(u); g.amt += u.amt; g.kg += u.kg; g.cbm += u.cbm;
+  });
+
+  const blocks = [], overSpec = [];
+  storeMap.forEach(g => {
+    const allowed = (g.allowed || ["4W", "4WJ", "6W"]).filter(t => availableTypes.includes(t));
+    if (!allowed.length) { g.items.forEach(it => overSpec.push({ ...it, reason: `ไม่มีรถพร้อมใช้ (${g.allowedText})` })); return; }
+    const maxKg = Math.max(...allowed.map(t => specs[t]?.maxKg || 0));
+    const maxCbm = Math.max(...allowed.map(t => specs[t]?.maxCbm || 0));
+    if (g.kg <= maxKg && g.cbm <= maxCbm) blocks.push(g);
+    else g.items.forEach(it => (it.kg > maxKg || it.cbm > maxCbm) ? overSpec.push({ ...it, reason: `เกินเพดานรถ (${allowed.join("/")})` }) : blocks.push({ ...g, items: [it], amt: it.amt, kg: it.kg, cbm: it.cbm }));
+  });
+
+  const bins = [];
+  [...blocks].sort((a, b) => a.area.localeCompare(b.area) || (a.bearing - b.bearing) || (a.dist - b.dist) || (b.kg - a.kg)).forEach(blk => {
+    let best = -1, bestScore = Infinity;
+    for (let i = 0; i < bins.length; i++) {
+      const b = bins[i];
+      if (b.area !== blk.area || angleDiff(b.anchorBearing, blk.bearing) > MAX_ANGLE_DIFF || Math.abs(b.anchorDist - blk.dist) > MAX_TIER_GAP) continue;
+      const legKm = (b.lastLat && b.lastLon && blk.lat && blk.lon) ? haversine(b.lastLat, b.lastLon, blk.lat, blk.lon) * ROAD_FACTOR : 0;
+      if (legKm > MAX_LEG_KM) continue;
+      const allowed = intersectAllowed([...b.items, ...blk.items]).filter(t => availableTypes.includes(t));
+      if (!allowed.length || !allowed.some(t => (b.kg + blk.kg) <= specs[t].maxKg && (b.cbm + blk.cbm) <= specs[t].maxCbm)) continue;
+      const score = legKm + angleDiff(b.anchorBearing, blk.bearing) * 1.5;
+      if (score < bestScore) { bestScore = score; best = i; }
+    }
+    if (best !== -1) { const b = bins[best]; b.items.push(...blk.items); b.amt += blk.amt; b.kg += blk.kg; b.cbm += blk.cbm; b.lastLat = blk.lat; b.lastLon = blk.lon; }
+    else bins.push({ area: blk.area, anchorBearing: blk.bearing, anchorDist: blk.dist, lastLat: blk.lat, lastLon: blk.lon, items: [...blk.items], amt: blk.amt, kg: blk.kg, cbm: blk.cbm });
+  });
+
+  const used = { "6W": 0, "4WJ": 0, "4W": 0 }, claimedRtf = new Set(), plan = [], overflow = [], order = ["4W", "4WJ", "6W"];
+  bins.forEach(b => {
+    const freshItems = b.items.filter(it => !claimedRtf.has(it.key));
+    if (!freshItems.length) return;
+    freshItems.forEach(it => claimedRtf.add(it.key));
+    const kg = freshItems.reduce((s, x) => s + x.kg, 0), cbm = freshItems.reduce((s, x) => s + x.cbm, 0), amt = freshItems.reduce((s, x) => s + x.amt, 0);
+    const allowed = intersectAllowed(freshItems);
+    const chosen = order.find(t => allowed.includes(t) && quotas[t] > 0 && used[t] < quotas[t] && kg <= specs[t].maxKg && cbm <= specs[t].maxCbm);
+    const built = buildRouteLines(freshItems, dc);
+    if (!chosen) {
+      const reqType = order.find(t => allowed.includes(t) && kg <= specs[t].maxKg && cbm <= specs[t].maxCbm) || allowed[0] || "-";
+      overflow.push({ type: reqType, area: b.area, amt, kg: Number(kg.toFixed(2)), cbm: Number(cbm.toFixed(3)), storeCount: built.storeCount, totalKm: built.totalKm, reason: `รถเต็ม/ไม่ได้ใส่ (${reqType})`, lines: built.lines, _rawItems: freshItems });
+    } else {
+      used[chosen]++;
+      plan.push({ type: chosen, area: b.area, amt, kg: Number(kg.toFixed(2)), cbm: Number(cbm.toFixed(3)), storeCount: built.storeCount, totalKm: built.totalKm, reason: "", lines: built.lines, _rawItems: freshItems });
+    }
+  });
+
+  tryMergeOverflowIntoFleet(plan, overflow, used, quotas, specs, dc);
+
+  [...missing, ...overSpec].forEach(u => {
+    if (claimedRtf.has(u.key)) return;
+    claimedRtf.add(u.key);
+    const built = buildRouteLines([u], dc);
+    overflow.push({ type: "-", area: u.area || "-", amt: u.amt, kg: Number(u.kg.toFixed(2)), cbm: Number(u.cbm.toFixed(3)), storeCount: built.storeCount, totalKm: 0, reason: u.reason, lines: built.lines, _rawItems: [u] });
+  });
+  plan.forEach((r, i) => r.routeNo = i + 1); overflow.forEach((r, i) => r.routeNo = i + 1);
+  LAST_PLAN = plan; LAST_OV = overflow;
+  renderAll();
+  if (availableTypes.length) {
+    toast(`จัดเสร็จ: 6W ${used["6W"]}/${quotas["6W"]}, 4WJ ${used["4WJ"]}/${quotas["4WJ"]}, 4W ${used["4W"]}/${quotas["4W"]}`);
+  }
+}
+
+function summarize(routes) {
+  let amt = 0, kg = 0, cbm = 0, km = 0, storeCount = 0;
+  routes.forEach(r => { amt += r.amt || 0; kg += r.kg || 0; cbm += r.cbm || 0; km += r.totalKm || 0; storeCount += r.storeCount || 0; });
+  return { routes: routes.length, storeCount, amt, kg, cbm, km };
+}
+function renderStats(routes, isOv) {
+  const s = summarize(routes);
+  const c6 = isOv ? 0 : routes.filter(r => r.type === "6W").length, c4j = isOv ? 0 : routes.filter(r => r.type === "4WJ").length, c4 = isOv ? 0 : routes.filter(r => r.type === "4W").length;
+  const head = isOv ? `<span class="chip c-ov">จัดไม่ได้: ${s.routes} Route</span>` : `<span class="chip c-6w">6W: ${c6}</span><span class="chip c-4wj">4WJ: ${c4j}</span><span class="chip c-4w">4W: ${c4}</span>`;
+  return `<div class="stats">${head}<span class="chip">รวมจำนวน: ${s.amt.toLocaleString()}</span><span class="chip">รวมน้ำหนัก: ${s.kg.toLocaleString(undefined,{maximumFractionDigits:2})}</span><span class="chip">รวม CBM: ${s.cbm.toFixed(3)}</span><span class="chip">รวม กม.: ${s.km.toLocaleString(undefined,{maximumFractionDigits:1})}</span></div>`;
+}
+function renderTable(routes, isOv) {
+  if (!routes.length) return `<div class="empty">${isOv ? "ไม่มีรายการที่จัดรถไม่ได้" : "ยังไม่มีข้อมูล"}</div>`;
+  const s = summarize(routes), html = [];
+  routes.forEach(r => {
+    (r.lines || []).forEach(ln => html.push(`<tr><td>Route ${r.routeNo}</td><td class="num">${ln.seq}</td><td>${ln.code}</td><td class="wrap">${ln.name}</td><td class="wrap">${ln.rtf}</td><td class="num">${ln.amt.toLocaleString()}</td><td class="num">${ln.kg.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="num">${ln.cbm.toFixed(3)}</td><td class="num">${ln.dist} กม.</td></tr>`));
+    const badge = r.type === "6W" ? `<span class="chip c-6w">6W</span>` : r.type === "4WJ" ? `<span class="chip c-4wj">4WJ</span>` : r.type === "4W" ? `<span class="chip c-4w">4W</span>` : `<span class="chip c-ov">-</span>`;
+    html.push(`<tr class="route-sum"><td>Route ${r.routeNo} ${badge}</td><td colspan="4">รวม Route ${r.routeNo} (${r.storeCount || 0} สาขา)${isOv && r.reason ? ` (${r.reason})` : ""}</td><td class="num">${r.amt.toLocaleString()}</td><td class="num">${r.kg.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="num">${r.cbm.toFixed(3)}</td><td class="num">รวม ${r.totalKm} กม.</td></tr>`);
+  });
+  html.push(`<tr class="grand-sum"><td colspan="5">รวมทั้งหมด (${s.routes} Route / ${s.storeCount} สาขา)</td><td class="num">${s.amt.toLocaleString()}</td><td class="num">${s.kg.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="num">${s.cbm.toFixed(3)}</td><td class="num">รวม ${s.km.toLocaleString(undefined,{maximumFractionDigits:1})} กม.</td></tr>`);
+  return `<table><thead><tr><th>Route</th><th>ลำดับ</th><th>รหัสสาขา</th><th>ชื่อสาขา</th><th>RTF</th><th>จำนวน</th><th>น้ำหนัก</th><th>CBM</th><th>กม. สาขา / รวม Route</th></tr></thead><tbody>${html.join("")}</tbody></table>`;
+}
+function renderAll() {
+  const sp = summarize(LAST_PLAN), so = summarize(LAST_OV);
+  const c6 = LAST_PLAN.filter(r => r.type === "6W").length, c4j = LAST_PLAN.filter(r => r.type === "4WJ").length, c4 = LAST_PLAN.filter(r => r.type === "4W").length;
+  document.getElementById("kRoutes").textContent = sp.routes;
+  document.getElementById("kFleet").textContent = `6W ${c6} · 4WJ ${c4j} · 4W ${c4}`;
+  document.getElementById("kKg").textContent = sp.kg.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  document.getElementById("kCbm").textContent = sp.cbm.toFixed(3);
+  document.getElementById("kOv").textContent = so.routes;
+  document.getElementById("planSummary").innerHTML = renderStats(LAST_PLAN, false);
+  document.getElementById("ovSummary").innerHTML = renderStats(LAST_OV, true);
+  document.getElementById("planBox").innerHTML = renderTable(LAST_PLAN, false);
+  document.getElementById("ovBox").innerHTML = renderTable(LAST_OV, true);
+}
+function buildExportRows(routes, isOv) {
+  const rows = [];
+  routes.forEach(r => {
+    (r.lines || []).forEach(ln => rows.push({ "Route": r.routeNo, "Truck": r.type, "ลำดับ": ln.seq, "รหัสสาขา": ln.code, "ชื่อสาขา": ln.name, "RTF": ln.rtf, "จำนวน": ln.amt, "น้ำหนัก": ln.kg, "CBM": ln.cbm, "กม. สาขา": ln.dist, "กม. รวม Route": "" }));
+    rows.push({ "Route": `Route ${r.routeNo}`, "Truck": r.type, "ลำดับ": "", "รหัสสาขา": "", "ชื่อสาขา": isOv ? (r.reason || "") : `รวม Route ${r.routeNo}`, "RTF": "", "จำนวน": r.amt, "น้ำหนัก": r.kg, "CBM": r.cbm, "กม. สาขา": "", "กม. รวม Route": r.totalKm });
+  });
+  return rows.length ? rows : [{ "Route": "" }];
+}
+function exportPlanExcel() {
+  if (!LAST_PLAN.length && !LAST_OV.length) return toast("ยังไม่มีข้อมูลให้ Export");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buildExportRows(LAST_PLAN, false)), "จัดรถได้");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(buildExportRows(LAST_OV, true)), "จัดรถไม่ได้");
+  XLSX.writeFile(wb, `Ambient_DC_WN_Plan_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast("Export Excel แล้ว");
+}
+initMaster();
+</script>
+</body>
+</html>
